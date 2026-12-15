@@ -74,12 +74,14 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 
 - **Filtros:** Tipo (B2C, PP, BYORDER, PERSONA), Origem (Execução ou Release/RFCM), Status, Andar e Cliente.
   Cada filtro mostra quantas tarefas tem, contando os outros filtros.
-- **Mostrar:** troca o número do quadro entre tarefas, peças, faltam bipar, Held, RFCM, pedidos e itens.
-  - **Faltam bipar:** só as tarefas In Progress, com as peças que ainda não foram bipadas (quantidade − já separada).
-  - **Held** e **RFCM:** as peças das tarefas nesses status, contadas à parte (ainda ninguém começou).
-- **Quadro cliente × andar:** escolha clientes em *Abrir os status de* (ou ligue *Abrir todos*) para ver cada status.
-  Clique num número para listar as tarefas dele.
-- **Lista de tarefas:** uma linha por tarefa, com tipo, origem, status, clientes, andares, itens, peças, faltam bipar (só In Progress),
+- **Mostrar:** quais status entram na conta: Todos (o total), Ready For Assignment, Held ou RFCM.
+- **Contar por:** tarefas, peças ou pedidos. Em peças, escolha também:
+  - **Todas:** todas as peças das tarefas.
+  - **Completed:** as peças já bipadas.
+  - **In Progress:** só as tarefas In Progress, com as peças que ainda faltam bipar (quantidade − já separada).
+- **Quadro cliente × andar:** clique no nome do cliente para abrir ou fechar os status dele (ou use *Expandir tudo* /
+  *Recolher tudo*). Clique num número para listar as tarefas dele; clicar de novo tira o filtro.
+- **Lista de tarefas:** uma linha por tarefa, com tipo, origem, status, clientes, andares, peças, completed, faltam bipar (só In Progress),
   pedidos, carrinho, usuário e idade (🟢 até 2h, 🟡 até 8h, 🔴 mais). Tem busca e *Exportar CSV (Excel)*.
 - **Atualização:** a tela se atualiza sozinha a cada 2 min.
 
