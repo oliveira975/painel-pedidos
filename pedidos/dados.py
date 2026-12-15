@@ -5,8 +5,9 @@ from datetime import datetime, timedelta, timezone
 
 from . import config, sql
 
-NOME_STATUS_TAREFA = {'1000': 'Created', '2000': 'Held', '3000': 'Ready For Assignment', '5000': 'Assigned', '7000': 'In Progress'}
-ORDEM_STATUS = ['RFCM', 'Created', 'Held', 'Ready For Assignment', 'Assigned', 'In Progress']
+NOME_STATUS_TAREFA = {'1000': 'Created', '2000': 'Held', '3000': 'Ready For Assignment', '5000': 'Assigned', '7000': 'In Progress',
+                      '8000': 'Completed'}
+ORDEM_STATUS = ['RFCM', 'Created', 'Held', 'Ready For Assignment', 'Assigned', 'In Progress', 'Completed']
 ANDARES = ['M1', 'M2', 'M3', 'MT']
 TIPOS = ['B2C', 'PP', 'BYORDER', 'PERSONA']
 
@@ -115,10 +116,12 @@ def somar_mesmo_andar(ls):
 
 
 def ler_tarefas():
-    """{'linhas': [...], 'erro_release': str|None, 'dias': n}"""
+    """{'linhas': [...abertas], 'completed': [...], 'erro_release': str|None, 'erro_completed': str|None, 'dias': n, 'horas': n}"""
+    base = {'erro_release': None, 'erro_completed': None, 'dias': config.DIAS_TAREFAS, 'horas': config.HORAS_COMPLETED}
     if config.DEMO:
         from . import demo
-        return {'linhas': somar_mesmo_andar(demo.tarefas()), 'erro_release': None, 'dias': config.DIAS_TAREFAS}
+        ls = somar_mesmo_andar(demo.tarefas())
+        return {**base, 'linhas': [l for l in ls if l['status'] != 'Completed'], 'completed': [l for l in ls if l['status'] == 'Completed']}
     from .db import consultar
     desde = _desde(config.DIAS_TAREFAS)
     execucao, _ = consultar(sql.TAREFAS, org=config.ORG, desde=desde)
@@ -130,7 +133,15 @@ def ler_tarefas():
         out += [linha_tarefa(l, 'Release') for l in release]
     except Exception as e:  # noqa: BLE001
         erro = str(e)
-    return {'linhas': somar_mesmo_andar(out), 'erro_release': erro, 'dias': config.DIAS_TAREFAS}
+    # As Completed também são à parte (outra janela de tempo: a última atualização).
+    completed, erro_c = [], None
+    try:
+        cs, _ = consultar(sql.TAREFAS_COMPLETED, org=config.ORG,
+                          desde=(datetime.now(timezone.utc) - timedelta(hours=config.HORAS_COMPLETED)).replace(tzinfo=None, microsecond=0))
+        completed = somar_mesmo_andar([linha_tarefa(l, 'Execução') for l in cs])
+    except Exception as e:  # noqa: BLE001
+        erro_c = str(e)
+    return {**base, 'linhas': somar_mesmo_andar(out), 'completed': completed, 'erro_release': erro, 'erro_completed': erro_c}
 
 
 def explorar(dias=3):

@@ -15,6 +15,7 @@ Painel:
   PEDIDOS_ORG               ORG_ID do Manhattan
   PEDIDOS_CACHE_S           segundos que uma consulta fica guardada (padrão 60)
   PEDIDOS_DIAS_TAREFAS      dias de tarefas abertas que entram na tela de tarefas (padrão 14)
+  PEDIDOS_HORAS_COMPLETED   horas de tarefas Completed (atualizadas) que entram no filtro Completed (padrão 12)
 """
 import os
 
@@ -51,6 +52,7 @@ DEMO = os.environ.get('PEDIDOS_DEMO', '') == '1'
 ORG = os.environ.get('PEDIDOS_ORG', '').strip() or 'BR_5078'
 CACHE_S = _numero('PEDIDOS_CACHE_S', 60.0)
 DIAS_TAREFAS = _numero('PEDIDOS_DIAS_TAREFAS', 14, int)
+HORAS_COMPLETED = _numero('PEDIDOS_HORAS_COMPLETED', 12, int)
 
 MAX_DELIVERIES = 5000   # por busca colada
 MAX_ORDERS = 2000       # por rastreio

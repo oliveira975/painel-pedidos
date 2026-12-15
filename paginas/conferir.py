@@ -29,6 +29,9 @@ def pagina():
         desde = dados._desde(config.DIAS_TAREFAS)
         etapas = [('Tarefas (execução)', lambda: consultar(sql.TAREFAS, org=config.ORG, desde=desde)[0]),
                   ('Tarefas (release / RFCM)', lambda: consultar(sql.RELEASE, org=config.ORG, desde=desde)[0]),
+                  (f'Tarefas Completed ({config.HORAS_COMPLETED} h)', lambda: consultar(
+                      sql.TAREFAS_COMPLETED, org=config.ORG,
+                      desde=dados._desde(config.HORAS_COMPLETED / 24))[0]),
                   ('Pedidos Packed (30 dias)', lambda: dados.ler_packed(30, False)['linhas'])]
         linhas = []
         for nome, fn in etapas:

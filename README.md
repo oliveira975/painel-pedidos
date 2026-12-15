@@ -67,21 +67,21 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | `PEDIDOS_ORG` | ORG_ID do Manhattan. |
 | `PEDIDOS_CACHE_S` | Segundos que uma consulta fica guardada (padrão 60). |
 | `PEDIDOS_DIAS_TAREFAS` | Dias de tarefas abertas que entram na tela de Tarefas (padrão 14). |
+| `PEDIDOS_HORAS_COMPLETED` | Horas de tarefas Completed, pela última atualização, que entram em *Peças › Completed* (padrão 12). |
 
 ## Telas
 
 ### Tarefas
 
-- **Filtros:** Tipo (B2C, PP, BYORDER, PERSONA), Origem (Execução ou Release/RFCM), Status, Andar e Cliente.
+- **Filtros:** Tipo (B2C, PP, BYORDER, PERSONA), Origem (Execução ou Release/RFCM), Andar e Cliente.
   Cada filtro mostra quantas tarefas tem, contando os outros filtros.
-- **Mostrar:** quais status entram na conta: Todos (o total), Ready For Assignment, Held ou RFCM.
-- **Contar por:** tarefas, peças ou pedidos. Em peças, escolha também:
-  - **Todas:** todas as peças das tarefas.
-  - **Completed:** as peças já bipadas (só as tarefas que têm peça bipada, também nos cartões e na lista).
-  - **In Progress:** só as tarefas In Progress com peça ainda por bipar (quantidade − já separada), também nos cartões e na lista.
+- **Mostrar:** os status das tarefas, um ou vários (RFCM, Held, Ready For Assignment, Assigned, In Progress, Completed).
+  Sem nenhum escolhido, mostra o total das tarefas abertas. **Completed** traz as tarefas com status Completed (8000)
+  atualizadas nas últimas `PEDIDOS_HORAS_COMPLETED` horas.
+- **Contar por:** tarefas, peças ou pedidos.
 - **Quadro cliente × andar:** clique no nome do cliente para abrir ou fechar os status dele (ou use *Expandir tudo* /
   *Recolher tudo*). Clique num número para listar as tarefas dele; clicar de novo tira o filtro.
-- **Lista de tarefas:** uma linha por tarefa, com tipo, origem, status, clientes, andares, peças, completed, faltam bipar (só In Progress),
+- **Lista de tarefas:** uma linha por tarefa, com tipo, origem, status, clientes, andares, peças, faltam bipar (só In Progress),
   pedidos, carrinho, usuário e idade (🟢 até 2h, 🟡 até 8h, 🔴 mais). Tem busca e *Exportar CSV (Excel)*.
 - **Atualização:** a tela se atualiza sozinha a cada 2 min.
 

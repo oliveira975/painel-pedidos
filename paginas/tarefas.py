@@ -9,9 +9,7 @@ from pedidos.dados import TIPOS, ordem_andar, ordem_status
 
 from . import comum
 
-MOSTRAR = ['Todos', 'Ready For Assignment', 'Held', 'RFCM']          # status que entram na conta (Todos = total)
 MEDIDAS = {'tarefas': 'Tarefas', 'pecas': 'Peças', 'pedidos': 'Pedidos'}
-PECAS = {'todas': 'Todas', 'completed': 'Completed', 'progresso': 'In Progress'}
 
 
 def faltam_bipar(l):
@@ -19,13 +17,8 @@ def faltam_bipar(l):
     return l['faltam'] if l['status'] == 'In Progress' else 0.0
 
 
-def bipadas(l):
-    """Peças já bipadas (Completed): quantidade − o que falta."""
-    return max(l['pecas'] - l['faltam'], 0.0)
-
-
 class Soma:
-    """Tarefas e pedidos distintos; peças: todas, já bipadas (Completed) e a bipar (In Progress)."""
+    """Tarefas e pedidos distintos; peças: todas, das tarefas Completed e das tarefas In Progress."""
     __slots__ = ('t', 'p', 'pecas', 'completed', 'progresso')
 
     def __init__(self):
@@ -34,8 +27,8 @@ class Soma:
     def add(self, l):
         self.t.add(l['origem'] + l['tarefa'])
         self.pecas += l['pecas']
-        self.completed += bipadas(l)
-        self.progresso += faltam_bipar(l)
+        self.completed += l['pecas'] if l['status'] == 'Completed' else 0.0     # peças das tarefas Completed
+        self.progresso += l['pecas'] if l['status'] == 'In Progress' else 0.0   # peças das tarefas In Progress
         self.p.update(x for x in l['lista_pedidos'].split(',') if x)
 
     def valor(self, m):
@@ -47,10 +40,10 @@ def filtrar(linhas, f, ignorar=None):
     return [l for l in linhas
             if (ignorar == 'tipo' or f['tipo'] == 'Todos' or l['tipo'] == f['tipo'])
             and (ignorar == 'origem' or f['origem'] == 'Todas' or l['origem'] == f['origem'])
-            and (ignorar == 'status' or not f['status'] or l['status'] in f['status'])
+            # sem status escolhido = o total das abertas (Completed só entra se for escolhido)
+            and (ignorar == 'status' or (l['status'] in f['status'] if f['status'] else l['status'] != 'Completed'))
             and (ignorar == 'andar' or not f['andar'] or l['andar'] in f['andar'])
-            and (ignorar == 'cliente' or not f['cliente'] or l['cliente'] in f['cliente'])
-            and (ignorar == 'mostrar' or f['mostrar'] == 'Todos' or l['status'] == f['mostrar'])]
+            and (ignorar == 'cliente' or not f['cliente'] or l['cliente'] in f['cliente'])]
 
 
 def contar(linhas, campo):
@@ -63,34 +56,30 @@ def contar(linhas, campo):
 def filtros(linhas):
     ss = st.session_state
     f = {'tipo': ss.get('t_tipo') or 'Todos', 'origem': ss.get('t_origem') or 'Todas', 'status': ss.get('t_status') or [],
-         'andar': ss.get('t_andar') or [], 'cliente': ss.get('t_cliente') or [], 'mostrar': ss.get('t_mostrar') or 'Todos'}
+         'andar': ss.get('t_andar') or [], 'cliente': ss.get('t_cliente') or []}
     # cada filtro conta as tarefas ignorando a si mesmo (como no painel em Go)
     n = {c: contar(filtrar(linhas, f, c), c) for c in ('tipo', 'origem', 'status', 'andar', 'cliente')}
-    n['mostrar'] = contar(filtrar(linhas, f, 'mostrar'), 'status')
     rot = lambda campo: (lambda v: f'{v} · {comum.fmt(n[campo].get(v, 0))}')  # noqa: E731
 
-    c1, c2, c3 = st.columns([3, 2, 3])
+    c1, c2 = st.columns([3, 2])
     c1.segmented_control('Tipo', ['Todos'] + TIPOS, key='t_tipo', default='Todos',
                          format_func=lambda v: f'Todos · {comum.fmt(sum(n["tipo"].values()))}' if v == 'Todos' else rot('tipo')(v))
     c2.segmented_control('Origem', ['Todas', 'Execução', 'Release'], key='t_origem', default='Todas',
                          format_func=lambda v: v if v == 'Todas' else (rot('origem')(v) if v == 'Execução' else f'Release (RFCM) · {comum.fmt(n["origem"].get(v, 0))}'))
-    c3.segmented_control('Mostrar', MOSTRAR, key='t_mostrar', default='Todos',
-                         format_func=lambda v: f'{v} · {comum.fmt(sum(n["mostrar"].values()) if v == "Todos" else n["mostrar"].get(v, 0))}')
-    c1, c2, _ = st.columns([2, 3, 3])
-    c1.segmented_control('Contar por', list(MEDIDAS), key='t_medida', default='tarefas', format_func=MEDIDAS.get)
-    if (ss.get('t_medida') or 'tarefas') == 'pecas':
-        c2.segmented_control('Peças', list(PECAS), key='t_pecas', default='todas', format_func=PECAS.get,
-                             help='Completed: peças já bipadas · In Progress: peças das tarefas In Progress que ainda faltam bipar')
 
     sts = sorted({l['status'] for l in linhas}, key=lambda s: (ordem_status(s), s))
-    ands = sorted({l['andar'] for l in linhas}, key=ordem_andar)
+    abertas = sum(v for k, v in n['status'].items() if k != 'Completed')
     c1, c2 = st.columns([3, 2])
-    c1.pills('Status', sts, selection_mode='multi', key='t_status', format_func=rot('status'))
-    c2.pills('Andar', ands, selection_mode='multi', key='t_andar', format_func=rot('andar'))
+    c2.segmented_control('Contar por', list(MEDIDAS), key='t_medida', default='tarefas', format_func=MEDIDAS.get)
+    c1.pills('Mostrar', sts, selection_mode='multi', key='t_status', format_func=rot('status'),
+             help=f'Escolha um ou mais status. Sem nenhum: o total das tarefas abertas ({comum.fmt(abertas)}). '
+                  'Completed: as terminadas nas últimas horas.')
+    ands = sorted({l['andar'] for l in linhas}, key=ordem_andar)
+    st.pills('Andar', ands, selection_mode='multi', key='t_andar', format_func=rot('andar'))
     clis = sorted({l['cliente'] for l in linhas}, key=lambda c: (-n['cliente'].get(c, 0), c))
     st.pills('Cliente', clis, selection_mode='multi', key='t_cliente', format_func=rot('cliente'))
     f.update(status=ss.get('t_status') or [], andar=ss.get('t_andar') or [], cliente=ss.get('t_cliente') or [],
-             tipo=ss.get('t_tipo') or 'Todos', origem=ss.get('t_origem') or 'Todas', mostrar=ss.get('t_mostrar') or 'Todos')
+             tipo=ss.get('t_tipo') or 'Todos', origem=ss.get('t_origem') or 'Todas')
     return f, ands
 
 
@@ -134,12 +123,11 @@ def lista_por_tarefa(ls):
         k = l['origem'] + l['tarefa']
         x = m.get(k)
         if x is None:
-            x = m[k] = {**l, 'andares': set(), 'clientes': set(), 'pecas': 0.0, 'bipadas': 0.0, 'faltam': 0.0, 'linhas': 0, 'peds': set()}
+            x = m[k] = {**l, 'andares': set(), 'clientes': set(), 'pecas': 0.0, 'faltam': 0.0, 'linhas': 0, 'peds': set()}
         x['andares'].add(l['andar'])
         x['clientes'].add(l['cliente'])
         x['pecas'] += l['pecas']
         x['faltam'] += faltam_bipar(l)
-        x['bipadas'] += bipadas(l)
         x['linhas'] += l['linhas']
         x['peds'].update(p for p in l['lista_pedidos'].split(',') if p)
     return sorted(m.values(), key=lambda x: x['criada'] or '')
@@ -155,25 +143,30 @@ def conteudo():
     res, em = comum.ler_tarefas()
     if res is None:
         return
-    linhas = res['linhas']
-    st.caption(f'{comum.quando_txt(em)} · tarefas abertas criadas nos últimos {res["dias"]} dias · atualiza a cada 2 min')
-    if res.get('erro_release'):
-        st.warning(f'As tarefas do Work Release (RFCM) não vieram: {res["erro_release"]}. As de execução estão abaixo.')
-
-    f, ands = filtros(linhas)
     ss = st.session_state
     metrica = ss.get('t_medida') or 'tarefas'
-    if metrica == 'pecas' and (ss.get('t_pecas') or 'todas') != 'todas':
-        metrica = ss['t_pecas']
+    # abertas (criadas nos últimos dias) + Completed (atualizadas nas últimas horas); o filtro Status escolhe
+    linhas = res['linhas'] + res.get('completed', [])
+    com_completed = 'Completed' in (ss.get('t_status') or [])
+    st.caption(f'{comum.quando_txt(em)} · tarefas abertas criadas nos últimos {res["dias"]} dias'
+               + (f' · Completed atualizadas nas últimas {res.get("horas", 12)} h' if com_completed else '')
+               + ' · atualiza a cada 2 min')
+    if res.get('erro_release'):
+        st.warning(f'As tarefas do Work Release (RFCM) não vieram: {res["erro_release"]}. As de execução estão abaixo.')
+    if com_completed and res.get('erro_completed'):
+        st.warning(f'As tarefas Completed não vieram: {res["erro_completed"]}')
+
+    f, ands = filtros(linhas)
     ls = filtrar(linhas, f)
-    if metrica == 'completed':      # só o que já tem peça bipada
-        ls = [l for l in ls if bipadas(l) > 0]
-    elif metrica == 'progresso':    # só tarefas In Progress com peça ainda por bipar
-        ls = [l for l in ls if faltam_bipar(l) > 0]
     df, chaves, clientes, col_and, geral = pivo(ls, ands, f, metrica)
+    # os cartões Completed e In Progress mostram esses status mesmo sem escolhê-los (com os outros filtros)
+    por_status = Soma()
+    for l in filtrar(linhas, f, 'status'):
+        por_status.add(l)
+    h = res.get('horas', 12)
     comum.metricas([(len(geral.t), 'Tarefas'), (geral.pecas, 'Peças'),
-                    (geral.completed, 'Completed', 'Peças já bipadas.'),
-                    (geral.progresso, 'In Progress', 'Peças das tarefas In Progress que ainda faltam bipar.'),
+                    (por_status.progresso, 'In Progress', 'Peças das tarefas com status In Progress.'),
+                    (por_status.completed, 'Completed', f'Peças das tarefas com status Completed nas últimas {h} h.'),
                     (len(geral.p), 'Pedidos'), (len({l['cliente'] for l in ls}), 'Clientes')])
 
     st.subheader('Por cliente, status e andar')
@@ -225,7 +218,7 @@ def conteudo():
     tab = pd.DataFrame([{
         'Tarefa': x['tarefa'], 'Tipo': x['tipo'], 'Origem': 'Release' if x['origem'] == 'Release' else 'Execução', 'Status': x['status'],
         'Cliente(s)': ', '.join(sorted(x['clientes'])), 'Andar(es)': ', '.join(sorted(x['andares'], key=ordem_andar)),
-        'Peças': x['pecas'], 'Completed': x['bipadas'], 'Faltam bipar': comum.fmt(x['faltam']) if x['status'] == 'In Progress' else '', 'Pedidos': len(x['peds']), 'Carrinho': x['carrinho'],
+        'Peças': x['pecas'], 'Faltam bipar': comum.fmt(x['faltam']) if x['status'] == 'In Progress' else '', 'Pedidos': len(x['peds']), 'Carrinho': x['carrinho'],
         'Usuário': x['usuario'], 'Grupo': x['grupo'], 'Idade': comum.idade(x['criada']),
         'Lista de pedidos': ' '.join(sorted(x['peds'])), 'Transação': x['transacao'], 'Criada': comum.data_hora(x['criada']),
     } for x in lista])
@@ -234,7 +227,6 @@ def conteudo():
         return
     comum.tabela(tab, altura=min(36 * (len(tab) + 1) + 4, 600), column_config={
         'Tarefa': st.column_config.TextColumn(pinned=True),
-        'Completed': st.column_config.NumberColumn(help='Peças já bipadas', format='%d'),
         'Peças': st.column_config.NumberColumn(format='%d'), 'Faltam bipar': st.column_config.TextColumn(alignment='right', help='Só nas tarefas In Progress: peças que ainda não foram bipadas'),
         'Lista de pedidos': st.column_config.TextColumn(width='medium')})
     comum.baixar_csv(tab, 'tarefas')

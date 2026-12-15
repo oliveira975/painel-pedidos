@@ -92,6 +92,12 @@ FROM (
 ) x
 GROUP BY x.tarefa, x.status, x.transacao, x.grupo, x.carrinho, x.usuario, x.criada, x.local2, x.cliente"""
 
+# Tarefas Completed (8000) atualizadas desde :desde. "faltam" aqui = o que NÃO foi bipado (a tarefa terminou com falta).
+TAREFAS_COMPLETED = (TAREFAS
+                     .replace("AND t.STATUS IN ('1000', '2000', '3000', '5000', '7000')\n      AND t.CREATED_DATE_TIME >= :desde",
+                              "AND t.STATUS = '8000'\n      AND t.UPDATED_TIMESTAMP >= :desde"))
+assert TAREFAS_COMPLETED != TAREFAS
+
 # Tarefas do Work Release (RFCM e os outros status do release) que ainda não viraram tarefa de execução.
 RELEASE = """
 SELECT x.tarefa, x.status, x.status_id, x.transacao, x.grupo, x.carrinho, '' AS usuario, x.criada, x.local2, x.cliente,

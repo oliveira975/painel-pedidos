@@ -31,6 +31,8 @@ def tarefas():
         pref = 'PICK' if status in ('In Progress', 'Assigned') else 'WRPICK'
         if r.random() < 0.22:
             origem, status, pref = 'Release', 'RFCM', 'WRPICK'
+        elif r.random() < 0.25:
+            status, pref = 'Completed', 'PICK'
         tarefa = f'{pref}{700000 + i}'
         criada = _iso(agora - timedelta(minutes=r.randrange(40 * 60)))
         for a in r.sample(range(4), 1 + r.randrange(2)):
@@ -41,7 +43,8 @@ def tarefas():
                 cli = r.choice(MARKETPLACES)
             linhas = 1 + r.randrange(12)
             pecas = float(linhas + r.randrange(linhas * 2 + 1))
-            faltam = float(r.randrange(int(pecas) + 1)) if status == 'In Progress' else pecas
+            faltam = float(r.randrange(int(pecas) + 1)) if status == 'In Progress' else (
+                float(r.random() < 0.1) if status == 'Completed' else pecas)
             peds = sorted({str(356000000 + r.randrange(999999)) for _ in range(1 + r.randrange(linhas))})
             out.append({'origem': origem, 'tarefa': tarefa, 'tipo': tipo, 'status': status, 'cliente': cli,
                         'andar': ['M1', 'M2', 'M3', 'MT'][a], 'linhas': linhas, 'pedidos': len(peds), 'pecas': pecas, 'faltam': faltam,
