@@ -166,6 +166,10 @@ def conteudo():
     if metrica == 'pecas' and (ss.get('t_pecas') or 'todas') != 'todas':
         metrica = ss['t_pecas']
     ls = filtrar(linhas, f)
+    if metrica == 'completed':      # só o que já tem peça bipada
+        ls = [l for l in ls if bipadas(l) > 0]
+    elif metrica == 'progresso':    # só tarefas In Progress com peça ainda por bipar
+        ls = [l for l in ls if faltam_bipar(l) > 0]
     df, chaves, clientes, col_and, geral = pivo(ls, ands, f, metrica)
     comum.metricas([(len(geral.t), 'Tarefas'), (geral.pecas, 'Peças'),
                     (geral.completed, 'Completed', 'Peças já bipadas.'),

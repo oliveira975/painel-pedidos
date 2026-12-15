@@ -77,8 +77,8 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 - **Mostrar:** quais status entram na conta: Todos (o total), Ready For Assignment, Held ou RFCM.
 - **Contar por:** tarefas, peças ou pedidos. Em peças, escolha também:
   - **Todas:** todas as peças das tarefas.
-  - **Completed:** as peças já bipadas.
-  - **In Progress:** só as tarefas In Progress, com as peças que ainda faltam bipar (quantidade − já separada).
+  - **Completed:** as peças já bipadas (só as tarefas que têm peça bipada, também nos cartões e na lista).
+  - **In Progress:** só as tarefas In Progress com peça ainda por bipar (quantidade − já separada), também nos cartões e na lista.
 - **Quadro cliente × andar:** clique no nome do cliente para abrir ou fechar os status dele (ou use *Expandir tudo* /
   *Recolher tudo*). Clique num número para listar as tarefas dele; clicar de novo tira o filtro.
 - **Lista de tarefas:** uma linha por tarefa, com tipo, origem, status, clientes, andares, peças, completed, faltam bipar (só In Progress),
