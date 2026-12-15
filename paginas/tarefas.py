@@ -53,9 +53,27 @@ def contar(linhas, campo):
     return {k: len(v) for k, v in m.items()}
 
 
+def status_escolhidos():
+    return [x for x in (st.session_state.get('t_status') or []) if x != 'Todos']
+
+
+def _mostrar_mudou():
+    """Todos marca todos os status; desmarcar Todos limpa; desmarcar um status tira o Todos."""
+    ss = st.session_state
+    novo, antes = ss.get('t_status') or [], ss.get('t_status_antes') or []
+    todos = ss.get('t_status_opcoes') or []
+    if 'Todos' in novo and 'Todos' not in antes:
+        novo = ['Todos'] + todos
+    elif 'Todos' in antes and 'Todos' not in novo:
+        novo = []
+    elif 'Todos' in novo and len([x for x in novo if x != 'Todos']) < len(todos):
+        novo = [x for x in novo if x != 'Todos']
+    ss['t_status'] = ss['t_status_antes'] = novo
+
+
 def filtros(linhas):
     ss = st.session_state
-    f = {'tipo': ss.get('t_tipo') or 'Todos', 'origem': ss.get('t_origem') or 'Todas', 'status': ss.get('t_status') or [],
+    f = {'tipo': ss.get('t_tipo') or 'Todos', 'origem': ss.get('t_origem') or 'Todas', 'status': status_escolhidos(),
          'andar': ss.get('t_andar') or [], 'cliente': ss.get('t_cliente') or []}
     # cada filtro conta as tarefas ignorando a si mesmo (como no painel em Go)
     n = {c: contar(filtrar(linhas, f, c), c) for c in ('tipo', 'origem', 'status', 'andar', 'cliente')}
@@ -71,14 +89,17 @@ def filtros(linhas):
     abertas = sum(v for k, v in n['status'].items() if k != 'Completed')
     c1, c2 = st.columns([3, 2])
     c2.segmented_control('Contar por', list(MEDIDAS), key='t_medida', default='tarefas', format_func=MEDIDAS.get)
-    c1.pills('Mostrar', sts, selection_mode='multi', key='t_status', format_func=rot('status'),
-             help=f'Escolha um ou mais status. Sem nenhum: o total das tarefas abertas ({comum.fmt(abertas)}). '
-                  'Completed: as terminadas nas últimas horas.')
+    ss['t_status_opcoes'] = sts
+    ss['t_status'] = [x for x in (ss.get('t_status') or []) if x == 'Todos' or x in sts]   # status que sumiram saem
+    c1.pills('Mostrar', ['Todos'] + sts, selection_mode='multi', key='t_status', on_change=_mostrar_mudou,
+             format_func=lambda v: f'Todos · {comum.fmt(sum(n["status"].values()))}' if v == 'Todos' else rot('status')(v),
+             help=f'Escolha um ou mais status, ou Todos (marca todos, inclusive Completed). Sem nenhum: o total das '
+                  f'tarefas abertas ({comum.fmt(abertas)}). Completed: as terminadas nas últimas horas.')
     ands = sorted({l['andar'] for l in linhas}, key=ordem_andar)
     st.pills('Andar', ands, selection_mode='multi', key='t_andar', format_func=rot('andar'))
     clis = sorted({l['cliente'] for l in linhas}, key=lambda c: (-n['cliente'].get(c, 0), c))
     st.pills('Cliente', clis, selection_mode='multi', key='t_cliente', format_func=rot('cliente'))
-    f.update(status=ss.get('t_status') or [], andar=ss.get('t_andar') or [], cliente=ss.get('t_cliente') or [],
+    f.update(status=status_escolhidos(), andar=ss.get('t_andar') or [], cliente=ss.get('t_cliente') or [],
              tipo=ss.get('t_tipo') or 'Todos', origem=ss.get('t_origem') or 'Todas')
     return f, ands
 
@@ -147,7 +168,7 @@ def conteudo():
     metrica = ss.get('t_medida') or 'tarefas'
     # abertas (criadas nos últimos dias) + Completed (atualizadas nas últimas horas); o filtro Status escolhe
     linhas = res['linhas'] + res.get('completed', [])
-    com_completed = 'Completed' in (ss.get('t_status') or [])
+    com_completed = 'Completed' in status_escolhidos()
     st.caption(f'{comum.quando_txt(em)} · tarefas abertas criadas nos últimos {res["dias"]} dias'
                + (f' · Completed atualizadas nas últimas {res.get("horas", 12)} h' if com_completed else '')
                + ' · atualiza a cada 2 min')

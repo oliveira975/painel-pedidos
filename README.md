@@ -76,7 +76,8 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 - **Filtros:** Tipo (B2C, PP, BYORDER, PERSONA), Origem (Execução ou Release/RFCM), Andar e Cliente.
   Cada filtro mostra quantas tarefas tem, contando os outros filtros.
 - **Mostrar:** os status das tarefas, um ou vários (RFCM, Held, Ready For Assignment, Assigned, In Progress, Completed).
-  Sem nenhum escolhido, mostra o total das tarefas abertas. **Completed** traz as tarefas com status Completed (8000)
+  **Todos** marca todos os status (inclusive Completed); desmarque os que não quiser. Sem nenhum escolhido,
+  mostra o total das tarefas abertas. **Completed** traz as tarefas com status Completed (8000)
   atualizadas nas últimas `PEDIDOS_HORAS_COMPLETED` horas.
 - **Contar por:** tarefas, peças ou pedidos.
 - **Quadro cliente × andar:** clique no nome do cliente para abrir ou fechar os status dele (ou use *Expandir tudo* /
