@@ -2,8 +2,8 @@
 
 Painel em [Streamlit](https://streamlit.io) para acompanhar os pedidos do e-commerce e do B2B no Manhattan:
 
-- **Tarefas:** as tarefas B2C, PP, BYOrder e Persona abertas, na execução e no Work Release (RFCM), por cliente,
-  status e andar.
+- **Tarefas:** as tarefas B2C, PP, BYOrder e Persona, na execução e no Work Release (RFCM), por cliente, status e
+  andar. Mostra as abertas e, se você quiser, as Completed das últimas horas.
 - **Pedidos Packed:** onde estão os cartons Packed (Posição Atual), com a coluna **Análise** da planilha.
 - **Rastrear Order:** a posição de cada carton das orders coladas e a última atividade dele no activity tracking.
 
@@ -22,6 +22,7 @@ Painel em [Streamlit](https://streamlit.io) para acompanhar os pedidos do e-comm
 - [Telas](#telas)
 - [Regras](#regras)
 - [Estrutura do projeto](#estrutura-do-projeto)
+- [Publicar no GitHub](#publicar-no-github)
 - [Segurança](#segurança)
 
 ## Como rodar
@@ -67,7 +68,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 | `PEDIDOS_ORG` | ORG_ID do Manhattan. |
 | `PEDIDOS_CACHE_S` | Segundos que uma consulta fica guardada (padrão 60). |
 | `PEDIDOS_DIAS_TAREFAS` | Dias de tarefas abertas que entram na tela de Tarefas (padrão 14). |
-| `PEDIDOS_HORAS_COMPLETED` | Horas de tarefas Completed, pela última atualização, que entram em *Peças › Completed* (padrão 12). |
+| `PEDIDOS_HORAS_COMPLETED` | Horas de tarefas Completed, pela última atualização, que entram em *Mostrar › Completed* (padrão 12). |
 
 ## Telas
 
@@ -93,10 +94,12 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 - **Origem dos pedidos:** *Automático* traz os pedidos com carton Packed criados nos últimos N dias (com a opção de
   incluir Picked/Packing do PutWall). *Colar deliveries* busca uma lista colada, até 5.000 por vez.
 - **Por cliente e análise:** quantos pedidos de cada cliente caem em cada Análise. Clique num número para listar os
-  cartons.
+  cartons; clicar de novo tira o filtro.
 - **GP Expedição, Induzir Paper Pro e Impressora:** os cartons por posição e pelo horário da última atualização.
-  Clique numa linha para listar.
-- **Onde estão:** a posição atual dos cartons de cada cliente.
+  Clique na posição para abrir ou fechar os horários dela (ou use *Expandir tudo* / *Recolher tudo*). Clique num
+  número para listar os cartons daquela linha; clicar de novo tira o filtro.
+- **Onde estão:** a posição atual dos cartons de cada cliente. Clique no cliente para abrir ou fechar as posições dele.
+- **Limpar seleção:** tira os filtros dos quadros, a busca e os filtros de cliente e análise.
 - **Cartons:** a tabela com busca, filtro de cliente e análise, *Todas as colunas* e exportar CSV.
 
 ### Rastrear Order
@@ -129,6 +132,12 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 - **Andar:** sai do endereço de origem (`M3-104` → M3, `PD-M3` → M3).
 - **Release (RFCM):** tarefas do Work Release (`wr_task`) que ainda não viraram tarefa de execução (`tsk_task`).
   Se essa consulta falhar, a tela avisa e continua mostrando as de execução.
+- **Status da execução (`tsk_task.STATUS`):** 1000 Created, 2000 Held, 3000 Ready For Assignment, 5000 Assigned,
+  7000 In Progress e 8000 Completed. As abertas entram pela data de criação (`PEDIDOS_DIAS_TAREFAS`); as Completed,
+  numa consulta à parte, pela última atualização (`PEDIDOS_HORAS_COMPLETED`). Se a das Completed falhar, só ela
+  fica de fora e a tela avisa.
+- **Peças:** soma de `QUANTITY` das linhas da tarefa (sem as canceladas). **Faltam bipar** é `QUANTITY − COMPLETED_QUANTITY`
+  e só aparece nas tarefas In Progress.
 - **Cliente, SLA, Canal e Transportadora:** a mesma regra da consulta de deliveries do time.
 - **Análise:** a fórmula SE da planilha, na mesma ordem. Por exemplo, posição `GP*` é *GP Expedição*;
   Packed/Packed, Single e com NF é *Induzir Paper Pro*; `PC*`/`PB*` é *Impressora*; `PW*` Picked sem NF é
@@ -154,6 +163,17 @@ pedidos/
 static/responsivo.css   ajustes para tablet e celular
 .streamlit/config.toml  tema claro e escuro
 ```
+
+## Publicar no GitHub
+
+Crie o repositório **vazio** no GitHub (sem README, sem `.gitignore` e sem licença) e, na pasta do projeto:
+
+```bat
+git remote add origin https://github.com/<usuario>/<repositorio>.git
+git push -u origin main
+```
+
+Antes de cada push, confira com `git status` que o `.env`, certificados e executáveis não estão na lista.
 
 ## Segurança
 
