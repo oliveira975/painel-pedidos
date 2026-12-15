@@ -9,25 +9,42 @@ from pedidos.dados import TIPOS, ordem_andar, ordem_status
 
 from . import comum
 
-METRICAS = {'tarefas': 'Tarefas', 'pecas': 'Peças', 'faltam': 'Peças faltando', 'pedidos': 'Pedidos', 'linhas': 'Itens'}
+METRICAS = {'tarefas': 'Tarefas', 'pecas': 'Peças', 'faltam': 'Faltam bipar', 'held': 'Held', 'rfcm': 'RFCM',
+            'pedidos': 'Pedidos', 'linhas': 'Itens'}
+
+
+def faltam_bipar(l):
+    """Só a tarefa In Progress tem peça "faltando bipar"; Held e RFCM contam à parte, cada uma no seu status."""
+    return l['faltam'] if l['status'] == 'In Progress' else 0.0
+
+
+def eh_rfcm(l):
+    return l['origem'] == 'Release'   # tudo o que ainda está no Work Release (RFCM)
+
+
+def eh_held(l):
+    return l['origem'] == 'Execução' and l['status'] == 'Held'
 
 
 class Soma:
-    """Tarefas e pedidos distintos, peças, faltam e itens."""
-    __slots__ = ('t', 'p', 'pecas', 'faltam', 'linhas')
+    """Tarefas e pedidos distintos, peças, faltam bipar (In Progress), peças em Held e em RFCM, e itens."""
+    __slots__ = ('t', 'p', 'pecas', 'faltam', 'held', 'rfcm', 'linhas')
 
     def __init__(self):
-        self.t, self.p, self.pecas, self.faltam, self.linhas = set(), set(), 0.0, 0.0, 0
+        self.t, self.p, self.pecas, self.faltam, self.held, self.rfcm, self.linhas = set(), set(), 0.0, 0.0, 0.0, 0.0, 0
 
     def add(self, l):
         self.t.add(l['origem'] + l['tarefa'])
         self.pecas += l['pecas']
-        self.faltam += l['faltam']
+        self.faltam += faltam_bipar(l)
+        self.held += l['pecas'] if eh_held(l) else 0.0
+        self.rfcm += l['pecas'] if eh_rfcm(l) else 0.0
         self.linhas += l['linhas']
         self.p.update(x for x in l['lista_pedidos'].split(',') if x)
 
     def valor(self, m):
-        return {'tarefas': len(self.t), 'pecas': self.pecas, 'faltam': self.faltam, 'pedidos': len(self.p), 'linhas': self.linhas}[m]
+        return {'tarefas': len(self.t), 'pecas': self.pecas, 'faltam': self.faltam, 'held': self.held, 'rfcm': self.rfcm,
+                'pedidos': len(self.p), 'linhas': self.linhas}[m]
 
 
 def filtrar(linhas, f, ignorar=None):
@@ -117,7 +134,7 @@ def lista_por_tarefa(ls):
         x['andares'].add(l['andar'])
         x['clientes'].add(l['cliente'])
         x['pecas'] += l['pecas']
-        x['faltam'] += l['faltam']
+        x['faltam'] += faltam_bipar(l)
         x['linhas'] += l['linhas']
         x['peds'].update(p for p in l['lista_pedidos'].split(',') if p)
     return sorted(m.values(), key=lambda x: x['criada'] or '')
@@ -142,7 +159,8 @@ def conteudo():
     metrica = st.session_state.get('t_metrica') or 'tarefas'
     ls = filtrar(linhas, f)
     df, chaves, clientes, col_and, geral = pivo(ls, ands, f, metrica)
-    comum.metricas([(len(geral.t), 'Tarefas'), (geral.pecas, 'Peças'), (geral.faltam, 'Peças faltando'),
+    comum.metricas([(len(geral.t), 'Tarefas'), (geral.pecas, 'Peças'), (geral.faltam, 'A bipar', 'Só as tarefas In Progress: peças que ainda não foram bipadas.'),
+                    (geral.held, 'Held', 'Peças das tarefas em Held.'), (geral.rfcm, 'RFCM', 'Peças das tarefas no Work Release (RFCM).'),
                     (len(geral.p), 'Pedidos'), (len({l['cliente'] for l in ls}), 'Clientes')])
 
     st.subheader('Por cliente, status e andar')
@@ -194,7 +212,7 @@ def conteudo():
     tab = pd.DataFrame([{
         'Tarefa': x['tarefa'], 'Tipo': x['tipo'], 'Origem': 'Release' if x['origem'] == 'Release' else 'Execução', 'Status': x['status'],
         'Cliente(s)': ', '.join(sorted(x['clientes'])), 'Andar(es)': ', '.join(sorted(x['andares'], key=ordem_andar)),
-        'Itens': x['linhas'], 'Peças': x['pecas'], 'Faltam': x['faltam'], 'Pedidos': len(x['peds']), 'Carrinho': x['carrinho'],
+        'Itens': x['linhas'], 'Peças': x['pecas'], 'Faltam bipar': comum.fmt(x['faltam']) if x['status'] == 'In Progress' else '', 'Pedidos': len(x['peds']), 'Carrinho': x['carrinho'],
         'Usuário': x['usuario'], 'Grupo': x['grupo'], 'Idade': comum.idade(x['criada']),
         'Lista de pedidos': ' '.join(sorted(x['peds'])), 'Transação': x['transacao'], 'Criada': comum.data_hora(x['criada']),
     } for x in lista])
@@ -204,7 +222,7 @@ def conteudo():
     comum.tabela(tab, altura=min(36 * (len(tab) + 1) + 4, 600), column_config={
         'Tarefa': st.column_config.TextColumn(pinned=True),
         'Itens': st.column_config.NumberColumn(help='Linhas de detalhe da tarefa: cada SKU, num endereço, para um pedido', format='%d'),
-        'Peças': st.column_config.NumberColumn(format='%d'), 'Faltam': st.column_config.NumberColumn(format='%d'),
+        'Peças': st.column_config.NumberColumn(format='%d'), 'Faltam bipar': st.column_config.TextColumn(alignment='right', help='Só nas tarefas In Progress: peças que ainda não foram bipadas'),
         'Lista de pedidos': st.column_config.TextColumn(width='medium')})
     comum.baixar_csv(tab, 'tarefas')
 

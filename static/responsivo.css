@@ -10,7 +10,7 @@
 }
 /* Linha de cartões (métricas, ex.: tarefas por andar): cabe mais de um por linha */
 [data-testid="stHorizontalBlock"]:has([data-testid="stMetric"]) > [data-testid="stColumn"] {
-  min-width: min(150px, 100%);
+  min-width: min(120px, 100%);
 }
 /* Filtros: os botões do segmented control quebram juntos, sem cortar o rótulo */
 [data-testid="stButtonGroup"] {

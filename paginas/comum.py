@@ -156,10 +156,10 @@ def baixar_csv(df, nome, rotulo='Exportar CSV (Excel)', chave=None):
 
 
 def metricas(pares):
-    """Linha de cartões: [(valor, rótulo), ...]."""
+    """Linha de cartões: [(valor, rótulo) ou (valor, rótulo, ajuda), ...]."""
     cols = st.columns(len(pares))
-    for c, (v, t) in zip(cols, pares):
-        c.metric(t, fmt(v), border=True)
+    for c, (v, t, *ajuda) in zip(cols, pares):
+        c.metric(t, fmt(v), border=True, help=ajuda[0] if ajuda else None)
 
 
 def celula_escolhida(evento, df):
