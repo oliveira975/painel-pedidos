@@ -3,6 +3,8 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
+
 import streamlit as st
 
 from pedidos import config, dados
@@ -181,3 +183,66 @@ def linha_escolhida(evento):
         return None
     return rows[0] if rows else None
 
+
+
+# ------------------------------------------------------------------ tabelas que abrem e fecham (como no painel em Go)
+# Um clique numa célula vira estado na sessão (linha aberta, filtro escolhido) e a seleção da tabela é limpa,
+# para o próximo clique (inclusive na mesma célula) valer de novo.
+
+DESTAQUE = 'background-color: rgba(42, 120, 214, .35); font-weight: 700'
+
+
+def clique(ev, df, contador):
+    """(linha, coluna) do clique novo, ou None. Limpa a seleção da tabela trocando a chave dela."""
+    sel = celula_escolhida(ev, df)
+    if sel is None or sel[0] >= len(df):
+        return None
+    st.session_state[contador] = st.session_state.get(contador, 0) + 1
+    return sel
+
+
+def alternar(chave, item):
+    """Abre ou fecha um item (conjunto na sessão)."""
+    s = set(st.session_state.get(chave) or ())
+    s.symmetric_difference_update({item})
+    st.session_state[chave] = s
+
+
+def abertos(chave):
+    return set(st.session_state.get(chave) or ())
+
+
+def botoes_expandir(chave, todos, prefixo):
+    """Expandir tudo / Recolher tudo."""
+    a, b, _ = st.columns([1, 1, 6], gap='small')
+    if a.button('▾ Expandir tudo', key=f'{prefixo}_exp', type='tertiary'):
+        st.session_state[chave] = set(todos)
+    if b.button('▸ Recolher tudo', key=f'{prefixo}_rec', type='tertiary'):
+        st.session_state[chave] = set()
+
+
+def botao_alternar_tudo(chave, todos, prefixo):
+    """Um botão só (para quadros estreitos): Recolher tudo se há algo aberto, senão Expandir tudo."""
+    todos = set(todos)
+    aberto = abertos(chave) & todos
+    if st.button('▸ Recolher tudo' if aberto else '▾ Expandir tudo', key=f'{prefixo}_alt', type='tertiary'):
+        st.session_state[chave] = (abertos(chave) - todos) if aberto else (abertos(chave) | todos)
+        st.rerun()
+
+
+def destacar(df, celulas=(), linhas=()):
+    """Styler com as células (linha, coluna) e as linhas inteiras escolhidas em destaque."""
+    cel, lin = set(celulas), set(linhas)
+    if not cel and not lin:
+        return df
+
+    def pinta(_):
+        out = pd.DataFrame('', index=df.index, columns=df.columns)
+        for r in lin:
+            if r < len(df):
+                out.iloc[r, :] = DESTAQUE
+        for r, c in cel:
+            if r < len(df) and c in df.columns:
+                out.iloc[r, df.columns.get_loc(c)] = DESTAQUE
+        return out
+    return df.style.apply(pinta, axis=None)

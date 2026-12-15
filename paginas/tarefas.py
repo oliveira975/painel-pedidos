@@ -89,8 +89,7 @@ def pivo(ls, ands, f, metrica):
         geral.add(l)
     clientes = sorted(por, key=lambda c: (-por[c]['tot'].valor(metrica), c))
 
-    abrir_todos = st.session_state.get('t_abrir_todos')
-    abertos = set(clientes) if abrir_todos else set(st.session_state.get('t_abertos') or [])
+    abertos = comum.abertos('t_abertos')
     v = lambda s: (comum.fmt(s.valor(metrica)) if s and s.valor(metrica) else '·')  # noqa: E731
     linhas, chaves = [], []
     for c in clientes:
@@ -124,6 +123,11 @@ def lista_por_tarefa(ls):
     return sorted(m.values(), key=lambda x: x['criada'] or '')
 
 
+def limpar():
+    st.session_state['t_cel'] = None
+    st.session_state['t_busca'] = ''
+
+
 @st.fragment(run_every=120)
 def conteudo():
     res, em = comum.ler_tarefas()
@@ -142,33 +146,41 @@ def conteudo():
                     (len(geral.p), 'Pedidos'), (len({l['cliente'] for l in ls}), 'Clientes')])
 
     st.subheader('Por cliente, status e andar')
-    a, b = st.columns([4, 1])
-    a.multiselect('Abrir os status de', clientes, key='t_abertos', placeholder='Escolha clientes para ver os status',
-                  disabled=bool(st.session_state.get('t_abrir_todos')))
-    b.toggle('Abrir todos', key='t_abrir_todos')
     if not clientes:
         st.info('Nenhuma tarefa com esses filtros.')
         return
+    comum.botoes_expandir('t_abertos', clientes, 't')
+    df, chaves, *_ = pivo(ls, ands, f, metrica)   # de novo: os botões podem ter aberto ou fechado clientes
+
+    # filtro escolhido (cliente, status, andar): o destaque mostra qual célula está valendo
+    filtro_cel = st.session_state.get('t_cel')
+    marcada = []
+    if filtro_cel:
+        cli, st_, an = filtro_cel
+        for i, k in enumerate(chaves):
+            if k == (cli, st_):
+                marcada = [(i, an or 'Total')]
     cfg = {c: st.column_config.TextColumn(c, alignment='right', width='small') for c in col_and + ['Total']}
     cfg['Cliente / status'] = st.column_config.TextColumn('Cliente / status', width='medium', pinned=True)
-    ev = comum.tabela(df, altura=min(36 * (len(df) + 1) + 4, 560), column_config=cfg, on_select='rerun',
-                      selection_mode='single-cell', key=f't_pivo_{st.session_state.get("t_limpa", 0)}')
-    st.caption('Clique num número para listar as tarefas dele.')
+    ev = comum.tabela(comum.destacar(df, celulas=marcada), altura=min(36 * (len(df) + 1) + 4, 560), column_config=cfg,
+                      on_select='rerun', selection_mode='single-cell', key=f't_pivo_{st.session_state.get("t_sel", 0)}')
+    st.caption('Clique no cliente para abrir ou fechar os status dele · clique num número para listar as tarefas (de novo, tira o filtro).')
 
-    # célula clicada -> cliente / status / andar
-    sel = comum.celula_escolhida(ev, df)
-    filtro_cel = None
-    if sel and sel[1] != 'Cliente / status' and sel[0] < len(chaves):
+    sel = comum.clique(ev, df, 't_sel')
+    if sel:
         cli, st_ = chaves[sel[0]]
-        filtro_cel = (cli, st_, None if sel[1] == 'Total' else sel[1])
+        if sel[1] == 'Cliente / status':
+            if cli and st_ is None:
+                comum.alternar('t_abertos', cli)
+        elif df.iloc[sel[0]][sel[1]] != '·':
+            novo = (cli, st_, None if sel[1] == 'Total' else sel[1])
+            st.session_state['t_cel'] = None if novo == filtro_cel else novo
+        st.rerun(scope='fragment')
 
     st.subheader('Tarefas')
     a, b = st.columns([4, 1])
     busca = a.text_input('Buscar', placeholder='Tarefa, pedido, carrinho, usuário…', key='t_busca', label_visibility='collapsed')
-    if b.button('Limpar seleção', width='stretch'):
-        st.session_state['t_limpa'] = st.session_state.get('t_limpa', 0) + 1
-        st.session_state['t_busca'] = ''
-        st.rerun(scope='fragment')
+    b.button('Limpar seleção', width='stretch', on_click=limpar)   # callback: roda antes de o campo de busca existir
     out = ls
     if filtro_cel:
         c, s, an = filtro_cel
