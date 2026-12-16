@@ -158,10 +158,12 @@ IDS_LISTA = """ids AS (
 )"""
 
 # Pedidos que têm carton nesses status (Packed e, se pedido, Picked/Packing), criados nos últimos dias.
+# Sem os pedidos B2B (order começando com 7).
 IDS_PACKED = """ids AS (
     SELECT DISTINCT o2.ORDER_ID AS order_id
     FROM default_pickpack.ppk_olpn o2
     WHERE o2.ORG_ID = :org AND o2.STATUS IN ({status}) AND o2.CREATED_TIMESTAMP >= :desde
+      AND o2.ORDER_ID NOT LIKE '7%'
 )"""
 
 NOME_STATUS_PEDIDO = """CASE {c}

@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from pedidos import config
-from pedidos.dados import ids_colados, ordem_hora
+from pedidos.dados import eh_b2b, ids_colados, ordem_hora
 
 from . import comum
 
@@ -56,8 +56,11 @@ def busca():
                                height=110, label_visibility='collapsed')
             if st.form_submit_button('Buscar esses deliveries', type='primary'):
                 ids = ids_colados(txt)
+                b2b = [i for i in ids if eh_b2b(i)]
+                ids = [i for i in ids if not eh_b2b(i)]
+                ss['p_b2b_fora'] = len(b2b)
                 if not ids:
-                    st.error('Cole ao menos um número de delivery.')
+                    st.error('Cole ao menos um número de delivery (B2C).' + ((' O colado é B2B (começa com 7).' if len(b2b) == 1 else f' Os {len(b2b)} colados são B2B (começam com 7).') if b2b else ''))
                 elif len(ids) > config.MAX_DELIVERIES:
                     st.error(f'No máximo {config.MAX_DELIVERIES} deliveries por vez.')
                 else:
@@ -65,10 +68,12 @@ def busca():
     b = ss['p_busca']
     if b[0] == 'auto':
         res, em = comum.ler_packed(b[1], b[2])
-        desc = f'cartons {"Packed, Picked e Packing" if b[2] else "Packed"} criados nos últimos {b[1]} dias'
+        desc = f'cartons {"Packed, Picked e Packing" if b[2] else "Packed"} criados nos últimos {b[1]} dias · sem B2B'
     else:
         res, em = comum.ler_lista(b[1])
         desc = f'{len(b[1])} deliveries colados'
+        if ss.get('p_b2b_fora'):
+            desc += f' · {ss["p_b2b_fora"]} B2B ignorados (começam com 7)'
     return res, em, desc
 
 

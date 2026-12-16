@@ -23,6 +23,11 @@ def _desde(dias):
     return (datetime.now(timezone.utc) - timedelta(days=dias)).replace(tzinfo=None, microsecond=0)
 
 
+def eh_b2b(order):
+    """Pedido B2B: a order começa com 7 (fica fora da tela Pedidos Packed)."""
+    return str(order).strip().startswith('7')
+
+
 def ids_colados(txt):
     """Os números colados (um por linha, ou separados por vírgula/espaço), sem repetir, na ordem."""
     vistos, out = set(), []

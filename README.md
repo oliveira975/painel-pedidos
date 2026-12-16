@@ -93,6 +93,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 
 - **Origem dos pedidos:** *Automático* traz os pedidos com carton Packed criados nos últimos N dias (com a opção de
   incluir Picked/Packing do PutWall). *Colar deliveries* busca uma lista colada, até 5.000 por vez.
+  Os pedidos B2B (order começando com 7) ficam de fora nos dois modos; na lista colada, a tela diz quantos ignorou.
 - **Por cliente e análise:** quantos pedidos de cada cliente caem em cada Análise. Clique num número para listar os
   cartons; clicar de novo tira o filtro.
 - **GP Expedição, Induzir Paper Pro e Impressora:** os cartons por posição e pelo horário da última atualização.
