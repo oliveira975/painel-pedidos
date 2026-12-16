@@ -96,7 +96,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
   Os pedidos B2B (order começando com 7) ficam de fora nos dois modos; na lista colada, a tela diz quantos ignorou.
 - **Por cliente e análise:** quantos pedidos de cada cliente caem em cada Análise. Clique num número para listar os
   cartons; clicar de novo tira o filtro.
-- **GP Expedição, Induzir Paper Pro e Impressora:** os cartons por posição e pelo horário da última atualização.
+- **Gaylord's de Expedição, Induzir Na PaPer Pro e Impressoras PutWall:** os cartons por posição e pelo horário da última atualização.
   Clique na posição para abrir ou fechar os horários dela (ou use *Expandir tudo* / *Recolher tudo*). Clique num
   número para listar os cartons daquela linha; clicar de novo tira o filtro.
 - **Onde estão:** a posição atual dos cartons de cada cliente. Clique no cliente para abrir ou fechar as posições dele.
@@ -140,8 +140,9 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
 - **Peças:** soma de `QUANTITY` das linhas da tarefa (sem as canceladas). **Faltam bipar** é `QUANTITY − COMPLETED_QUANTITY`
   e só aparece nas tarefas In Progress.
 - **Cliente, SLA, Canal e Transportadora:** a mesma regra da consulta de deliveries do time.
-- **Análise:** a fórmula SE da planilha, na mesma ordem. Por exemplo, posição `GP*` é *GP Expedição*;
-  Packed/Packed, Single e com NF é *Induzir Paper Pro*; `PC*`/`PB*` é *Impressora*; `PW*` Picked sem NF é
+- **Análise:** a fórmula SE da planilha, na mesma ordem. Por exemplo, posição `GP*` é *Em Gaylord's de Expedição*;
+  Packed/Packed, Single e com NF é *Induzir Na PaPer Pro*; `PC*`/`PB*` é *Impressoras PutWall*; Multi, Picked, sem
+  posição e com Cross Reference é *Retirado-Falta dar pack*; Shipped é *Pedido Entregue*; `PW*` Picked sem NF é
   *Cub´s PutWall Picked Sem NF*.
 - **Horários:** o Manhattan grava em UTC; as telas mostram no horário local (UTC-3).
 

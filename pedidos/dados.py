@@ -170,31 +170,37 @@ def analise(l):
     mx = lambda v: eq('Status Maximo Delivery', v)  # noqa: E731
     carton = lambda v: eq('Status Carton', v)  # noqa: E731
     sem_nf = eq('Nota Fiscal', 'Sem NF')
+    cross = _txt(l.get('Cross Reference')).strip() != ''
     regras = [
         (ini('HSP'), 'Shortage-Inventario'),
         (ini('PDDIVE'), 'Tratativa Adidas'),
-        (ini('PDPPAG', 'PP-AGE'), 'Agendamento'),
+        (ini('PDPPAG'), 'Agendamento'),
+        (ini('PP-AGE'), 'Agendamento'),
         (ini('PDMRKT'), 'Aguardando MKTP'),
-        (ini('PD-MEL'), 'PD Meli expedição'),
+        (ini('PD-MEL'), 'PD Meli Expedição'),
         (ini('PDAGNF'), "PD's de NF -Putwall"),
-        (ini('GP'), 'GP Expedição'),
+        (ini('GP'), "Em Gaylord's de Expedição"),
+        # COUNTA(Cross Reference)=1: o carton tem Cross Reference
+        (eq('Tipo de Pedido', 'Multi') and carton('Picked') and pos == '' and cross, 'Retirado-Falta dar pack'),
         (mn('Released') and mx('Released') and carton('Created'), 'Shortage-Inventario'),
         (ini('SAC'), 'PD de SAC Expedição'),
-        (ini('PC', 'PB'), 'Impressora'),
+        (ini('PC'), 'Impressoras PutWall'),
+        (ini('PB'), 'Impressoras PutWall'),
         (ini('PW') and carton('Picking'), 'Cub´s PutWall Pendente de consolidação'),
         (ini('PW') and carton('Picked') and sem_nf, 'Cub´s PutWall Picked Sem NF'),
         (ini('PW') and carton('Picked'), 'Cub´s PutWall Picked Com NF'),
-        (ini('PDAGRA', 'PDCANC'), 'Pedido cancelado'),
-        (mn('Packed') and mx('Packed') and not sem_nf and eq('Tipo de Pedido', 'Single'), 'Induzir Paper Pro'),
-        (mn('Packed') and not sem_nf, 'Packed - Sem local(Com NF)'),
+        (ini('PDAGRA'), 'Pedido cancelado'),
+        (ini('PDCANC'), 'Pedido cancelado'),
+        (mn('Packed') and mx('Packed') and not sem_nf and eq('Tipo de Pedido', 'Single'), 'Induzir Na PaPer Pro'),
+        (mn('Packed') and not sem_nf, 'Packed - Sem local (Com NF)'),
         (mn('Packed') and sem_nf, 'Sem nota-Adidas'),
         (mn('Allocated') or mn('Packing'), 'Validar-Tote/Tarefa'),
         (mn('Loaded'), 'Pedido Finalizado'),
-        (mn('Created'), 'Gerar-Planning'),
+        (mn('Created'), 'Gerar-Planejamento'),
         (mn('Released') and not mx('Released'), 'Shortage-Inventario'),
         (mn('Cancelled'), 'Pedido cancelado'),
-        (mn('Shipped'), 'Pedido Finalizado'),
-        (mn('Released') and mx('Released'), 'Gerar-Planning'),
+        (mn('Shipped'), 'Pedido Entregue'),
+        (mn('Released') and mx('Released'), 'Gerar-Planejamento'),
         (mn('Pedido de cancelamento'), 'Pedido cancelado'),
     ]
     for cond, rotulo in regras:

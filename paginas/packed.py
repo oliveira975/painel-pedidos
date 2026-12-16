@@ -12,8 +12,8 @@ from . import comum
 
 COL_CURTAS = ['Delivery', 'Cliente', 'Análise', 'Posicao Atual', 'Hora', 'Status Carton', 'Carton', 'Status Minimo Delivery',
               'Status Maximo Delivery', 'Nota Fiscal', 'Tipo de Pedido', 'Transportadora', 'Quantidade', 'Posicao Anterior', 'Data de UpDate']
-# GP Expedição: por GP e horário · Induzir Paper Pro: por horário · Impressora: por impressora e horário
-GRUPOS = [('GP Expedição', 'GP'), ('Induzir Paper Pro', None), ('Impressora', 'Impressora')]
+# Gaylord's (GP): por GP e horário · Paper Pro: por horário · Impressoras PutWall: por impressora e horário
+GRUPOS = [("Em Gaylord's de Expedição", 'GP'), ('Induzir Na PaPer Pro', None), ('Impressoras PutWall', 'Impressora')]
 SEM_POS = '(sem posição)'
 
 
@@ -92,7 +92,7 @@ def pivo_analise(ls):
 
 
 def tabela_grupo(ls, analise, rotulo_pos, abertos):
-    """Linhas de um grupo (GP / Paper Pro / Impressora) e a chave (análise, posição, hora) de cada uma."""
+    """Linhas de um grupo (Gaylord's / Paper Pro / Impressoras) e a chave (análise, posição, hora) de cada uma."""
     tot = Soma()
     linhas, chaves = [], []
     tds = lambda s: {'Pedidos': len(s.peds), 'Cartons': s.cartons, 'Peças': s.pecas}  # noqa: E731
@@ -130,10 +130,10 @@ def tabela_grupo(ls, analise, rotulo_pos, abertos):
 
 
 def grupos(ls):
-    """GP Expedição, Induzir Paper Pro e Impressora. Clique na posição abre ou fecha os horários dela;
+    """Gaylord's de Expedição, Induzir Na PaPer Pro e Impressoras PutWall. Clique na posição abre ou fecha os horários dela;
     clique num número lista os cartons daquela linha (de novo, tira o filtro)."""
     ss = st.session_state
-    st.subheader('GP Expedição · Induzir Paper Pro · Impressora')
+    st.subheader("Gaylord's de Expedição · Paper Pro · Impressoras PutWall")
     st.caption('Por posição e horário da última atualização do carton. Clique na posição para abrir ou fechar os horários · '
                'clique num número para listar os cartons (de novo, tira o filtro).')
     cols = st.columns(3)
