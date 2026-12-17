@@ -141,7 +141,7 @@ Copie o `.env.example` para `.env` e preencha. O `.env` **nunca** vai para o git
   e só aparece nas tarefas In Progress.
 - **Cliente, SLA, Canal e Transportadora:** a mesma regra da consulta de deliveries do time.
 - **Análise:** a fórmula SE da planilha, na mesma ordem. Por exemplo, posição `GP*` é *Em Gaylord's de Expedição*;
-  Packed/Packed, Single e com NF é *Induzir Na PaPer Pro*; `PC*`/`PB*` é *Impressoras PutWall*; Multi, Picked, sem
+  Packed/Packed, Single e com NF é *Induzir Na PaPer Pro*; `PC*`/`PB*` ou Criteria `B2C_LABEL` (última atividade do carton) é *Impressoras PutWall*; Multi, Picked, sem
   posição e com Cross Reference é *Retirado-Falta dar pack*; Shipped é *Pedido Entregue*; `PW*` Picked sem NF é
   *Cub´s PutWall Picked Sem NF*.
 - **Horários:** o Manhattan grava em UTC; as telas mostram no horário local (UTC-3).

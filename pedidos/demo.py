@@ -90,7 +90,7 @@ def atividades(pedidos_):
     r = _rnd()
     trans = [('Adidas_Pick_to_Cart', 'Pick'), ('Adidas_Pack_Olpn', 'Pack'), ('Adidas_Move_Olpn', 'Move'),
              ('Adidas_PutWall_Consolidate', 'Consolidate')]
-    crit = ['CRIT_ECOM', 'CRIT_B2C_SINGLE', 'CRIT_B2C_MULTI', 'CRIT_PERSONA', '']
+    crit = ['CRIT_ECOM', 'CRIT_B2C_SINGLE', 'CRIT_B2C_MULTI', 'CRIT_PERSONA', 'B2C_LABEL', '']
     out = []
     for p in pedidos_:
         n = 1 + r.randrange(4)

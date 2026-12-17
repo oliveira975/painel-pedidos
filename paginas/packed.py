@@ -10,7 +10,7 @@ from pedidos.dados import eh_b2b, ids_colados, ordem_hora
 
 from . import comum
 
-COL_CURTAS = ['Delivery', 'Cliente', 'Análise', 'Posicao Atual', 'Hora', 'Status Carton', 'Carton', 'Status Minimo Delivery',
+COL_CURTAS = ['Delivery', 'Cliente', 'Análise', 'Posicao Atual', 'Hora', 'Status Carton', 'Criteria', 'Carton', 'Status Minimo Delivery',
               'Status Maximo Delivery', 'Nota Fiscal', 'Tipo de Pedido', 'Transportadora', 'Quantidade', 'Posicao Anterior', 'Data de UpDate']
 # Gaylord's (GP): por GP e horário · Paper Pro: por horário · Impressoras PutWall: por impressora e horário
 GRUPOS = [("Em Gaylord's de Expedição", 'GP'), ('Induzir Na PaPer Pro', None), ('Impressoras PutWall', 'Impressora')]
@@ -226,6 +226,9 @@ def pagina():
     n = ss.get('p_limpa', 0)   # muda para limpar os filtros de cliente e análise
     todas = res['linhas']
     st.caption(f'{comum.quando_txt(em)} · {desc}')
+    if res.get('erro_atividades'):
+        st.warning('Activity tracking não respondeu: a Criteria ficou vazia e a regra B2C_LABEL (Impressoras PutWall) '
+                   f'não foi aplicada. {res["erro_atividades"]}')
 
     peds_cli = defaultdict(set)
     for l in todas:

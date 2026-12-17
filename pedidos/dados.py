@@ -186,6 +186,8 @@ def analise(l):
         (ini('SAC'), 'PD de SAC Expedição'),
         (ini('PC'), 'Impressoras PutWall'),
         (ini('PB'), 'Impressoras PutWall'),
+        # a última atividade do carton foi na impressora de etiqueta B2C (pode não ter posição PC/PB)
+        (_txt(l.get('Criteria')).strip().upper() == 'B2C_LABEL', 'Impressoras PutWall'),
         (ini('PW') and carton('Picking'), 'Cub´s PutWall Pendente de consolidação'),
         (ini('PW') and carton('Picked') and sem_nf, 'Cub´s PutWall Picked Sem NF'),
         (ini('PW') and carton('Picked'), 'Cub´s PutWall Picked Com NF'),
@@ -227,32 +229,67 @@ def ordem_hora(h):
 
 
 def completar_pedidos(linhas, cols):
-    """Acrescenta a Análise e a Hora (da última atualização do carton)."""
+    """Acrescenta a Análise e a Hora (da última atualização do carton). A Criteria vem antes (com_criteria)."""
     dias = {(l.get('Data de UpDate') or '')[:10] for l in linhas if l.get('Data de UpDate')}
     for l in linhas:
         l['Análise'] = analise(l)
         l['Hora'] = hora_de(l.get('Data de UpDate'), len(dias) > 1)
-    cols = list(cols) + ['Análise']
+    cols = [c for c in cols if c != 'Criteria'] + ['Criteria', 'Análise']
     cols.insert(cols.index('Posicao Atual') + 1, 'Hora')
     return {'colunas': cols, 'linhas': linhas}
+
+
+def com_criteria(linhas, dias):
+    """Busca o activity tracking das orders e põe em cada carton a Criteria da última atividade dele
+    (se o carton não tem, a da última atividade da order). Devolve (atividades, erro); com erro, segue sem Criteria."""
+    ids = sorted({str(l['Delivery']) for l in linhas if l.get('Delivery')})
+    ativ, erro = [], None
+    if config.DEMO:
+        from . import demo
+        ativ = demo.atividades(linhas)
+    elif ids:
+        from .db import consultar
+        try:
+            ativ, _ = consultar(sql.ATIVIDADES, ids='\n'.join(ids), org=config.ORG, desde=_desde(dias))
+        except Exception as e:  # noqa: BLE001
+            erro = str(e)
+    # a lista já vem da mais recente para a mais antiga em cada order
+    por_carton, por_pedido = {}, {}
+    for a in ativ:
+        if a.get('container'):
+            por_carton.setdefault(a['container'], a)
+        if a.get('pedido'):
+            por_pedido.setdefault(a['pedido'], a)
+    for l in linhas:
+        a = por_carton.get(l.get('Carton')) or por_pedido.get(l.get('Delivery'))
+        l['_ativ'] = a
+        l['Criteria'] = a.get('criteria_id') if a else None
+    return ativ, erro
+
+
+def _pedidos(ls, cols, dias):
+    ativ, erro = com_criteria(ls, dias)
+    r = completar_pedidos(ls, cols)
+    r['atividades'], r['erro_atividades'], r['dias'] = ativ, erro, dias
+    return r
 
 
 def ler_packed(dias, com_picked):
     if config.DEMO:
         from . import demo
-        return completar_pedidos(demo.pedidos(None, com_picked), COLUNAS_PEDIDOS)
+        return _pedidos(demo.pedidos(None, com_picked), COLUNAS_PEDIDOS, dias)
     from .db import consultar
     ls, cols = consultar(sql.pedidos_packed(com_picked), org=config.ORG, desde=_desde(dias))
-    return completar_pedidos(ls, cols)
+    return _pedidos(ls, cols, dias)
 
 
-def ler_lista(ids):
+def ler_lista(ids, dias=config.DIAS_CRITERIA):
     if config.DEMO:
         from . import demo
-        return completar_pedidos(demo.pedidos(list(ids), True), COLUNAS_PEDIDOS)
+        return _pedidos(demo.pedidos(list(ids), True), COLUNAS_PEDIDOS, dias)
     from .db import consultar
     ls, cols = consultar(sql.PEDIDOS_LISTA, ids='\n'.join(ids), org=config.ORG)
-    return completar_pedidos(ls, cols)
+    return _pedidos(ls, cols, dias)
 
 
 # ------------------------------------------------------------------ rastrear orders (OLPN + activity tracking)
@@ -260,31 +297,12 @@ def ler_lista(ids):
 def ler_rastreio(ids, dias):
     """A consulta dos deliveries (Posicao Atual de cada carton) + o activity tracking das orders.
     Em cada carton vai a última atividade dele (se não tem, a última da order): Transaction ID e Criteria."""
-    p = ler_lista(ids)
-    r = {'linhas': p['linhas'], 'atividades': [], 'nao_achadas': [], 'dias': dias, 'erro_atividades': None}
-    if config.DEMO:
-        from . import demo
-        r['atividades'] = demo.atividades(p['linhas'])
-    else:
-        from .db import consultar
-        try:
-            r['atividades'], _ = consultar(sql.ATIVIDADES, ids='\n'.join(ids), org=config.ORG, desde=_desde(dias))
-        except Exception as e:  # noqa: BLE001
-            r['erro_atividades'] = str(e)   # as posições continuam aparecendo
-    # a lista já vem da mais recente para a mais antiga em cada order
-    por_carton, por_pedido = {}, {}
-    for a in r['atividades']:
-        if a.get('container'):
-            por_carton.setdefault(a['container'], a)
-        if a.get('pedido'):
-            por_pedido.setdefault(a['pedido'], a)
-    achados = set()
+    r = ler_lista(ids, dias)
     for l in r['linhas']:
-        achados.add(l.get('Delivery'))
-        a = por_carton.get(l.get('Carton')) or por_pedido.get(l.get('Delivery'))
+        a = l.get('_ativ')
         l['Transaction ID'] = a.get('transaction_id') if a else None
-        l['Criteria'] = a.get('criteria_id') if a else None
         l['Data Atividade'] = a.get('quando') if a else None
+    achados = {l.get('Delivery') for l in r['linhas']}
     r['nao_achadas'] = [i for i in ids if i not in achados]
-    r['colunas'] = p['colunas'] + ['Transaction ID', 'Criteria', 'Data Atividade']
+    r['colunas'] = r['colunas'] + ['Transaction ID', 'Data Atividade']
     return r
